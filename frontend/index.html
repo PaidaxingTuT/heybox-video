@@ -6,7 +6,7 @@
     <title>小黑盒视频解析</title>
     <link rel="icon" href="https://www.xiaoheihe.cn/favicon.ico" />
     <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=20260927-17" />
   </head>
   <body>
     <main class="container">
@@ -68,10 +68,73 @@
       <footer class="footer">
         视频来自
         <a href="https://xiaoheihe.cn" target="_blank" rel="noopener">小黑盒</a>
-        · 仅供学习使用
+        · 仅供学习使用 ·
+        <a href="#apiDocs" onclick="document.getElementById('apiDocs').showModal(); return false">接口文档</a>
       </footer>
     </main>
 
-    <script src="script.js"></script>
+    <dialog class="api-docs" id="apiDocs" aria-labelledby="docsTitle">
+      <div class="api-docs-content">
+        <div class="api-docs-heading">
+          <div>
+            <p class="api-docs-eyebrow">DEVELOPER API</p>
+            <h2 id="docsTitle">接口文档</h2>
+          </div>
+          <button class="api-docs-close" type="button" aria-label="关闭接口文档" onclick="document.getElementById('apiDocs').close()">
+            <i class="ph ph-x" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <p class="api-docs-intro">传入小黑盒帖子链接，返回视频直链及帖子信息。</p>
+
+        <section class="api-docs-section">
+          <div class="api-endpoint-bar">
+            <span class="api-method method-post">POST</span>
+            <code class="api-path">/api/parse</code>
+          </div>
+          <p class="api-docs-desc">请求体使用 JSON，<code>url</code> 为必填的小黑盒帖子链接。</p>
+          <pre><code>{
+  "url": "https://api.xiaoheihe.cn/v3/bbs/app/link/tree?link_id=123456"
+}</code></pre>
+        </section>
+
+        <section class="api-docs-section">
+          <div class="api-endpoint-bar">
+            <span class="api-method method-get">GET</span>
+            <code class="api-path">/api/parse</code>
+          </div>
+          <p class="api-docs-desc">通过 URL Query 参数调用，链接需要进行 URL 编码。</p>
+          <pre><code>/api/parse?url=https%3A%2F%2Fapi.xiaoheihe.cn%2Fv3%2Fbbs%2Fapp%2Flink%2Ftree%3Flink_id%3D123456</code></pre>
+        </section>
+
+        <section class="api-docs-section">
+          <div class="api-section-header">
+            <h3>返回示例</h3>
+            <span class="api-status-badge status-200">200 OK</span>
+          </div>
+          <pre><code>{
+  "video_url": "https://example.com/video.mp4",
+  "meta": {
+    "title": "帖子标题",
+    "description": "帖子简介"
+  },
+  "source": "fast"
+}</code></pre>
+          <div class="api-status-notes">
+            <div class="api-note-item">
+              <span class="api-badge badge-warning">风控/冷却</span>
+              <span>返回 <code>captcha_required: true</code> 与 <code>message</code>，冷却时包含 <code>cooldown</code> 秒数。</span>
+            </div>
+            <div class="api-note-item">
+              <span class="api-badge badge-error">错误状态</span>
+              <span>无效链接 <code>400</code> · 无视频 <code>404</code> · 解析异常 <code>500</code>。</span>
+            </div>
+          </div>
+        </section>
+        <p class="api-docs-footnote">示例中的 link_id 需替换为真实帖子 ID。</p>
+      </div>
+    </dialog>
+
+    <script src="script.js?v=20260927-2"></script>
   </body>
 </html>

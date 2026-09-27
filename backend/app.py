@@ -10,7 +10,12 @@ FRONTEND_DIR = (Path(__file__).resolve().parent.parent / "frontend").absolute()
 
 
 def create_app() -> FastAPI:
-    app = FastAPI()
+    app = FastAPI(
+        title="小黑盒视频解析 API",
+        description="传入小黑盒帖子链接，获取视频直链和帖子标题、简介。遇到验证码或冷却时返回 captcha_required 提示。",
+        docs_url=None,
+        redoc_url=None,
+    )
 
     app.add_middleware(
         CORSMiddleware,

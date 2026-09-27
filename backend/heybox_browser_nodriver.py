@@ -4,7 +4,12 @@ import queue
 import threading
 from typing import Any
 
-from config import CAPTCHA_MANUAL_TIMEOUT, PLAYWRIGHT_HEADLESS, PLAYWRIGHT_TIMEOUT
+from config import (
+    BROWSER_IDLE_TIMEOUT,
+    CAPTCHA_MANUAL_TIMEOUT,
+    PLAYWRIGHT_HEADLESS,
+    PLAYWRIGHT_TIMEOUT,
+)
 
 LOGGER = logging.getLogger("uvicorn.error")
 
@@ -25,12 +30,12 @@ class NodriverBrowserWorker:
             box["error"] = error
             done.set()
 
-        self._jobs.put((url, finish))
-
         with self._lock:
+            self._jobs.put((url, finish))
             if self._thread is None or not self._thread.is_alive():
                 self._thread = threading.Thread(target=self._run, daemon=True)
                 self._thread.start()
+
 
         done.wait()
 
@@ -53,12 +58,26 @@ class NodriverBrowserWorker:
             "heybox parse nodriver launch mode=%s",
             "headless" if headless else "headful",
         )
+        browser_args = [
+            "--disable-blink-features=AutomationControlled",
+            "--disable-gpu",
+            "--disable-dev-shm-usage",
+            "--renderer-process-limit=1",
+            "--js-flags=--max-old-space-size=128",
+        ]
+        if headless:
+            browser_args.extend([
+                "--no-sandbox",
+                "--disable-extensions",
+                "--disable-background-networking",
+            ])
         return await nodriver.start(
             user_data_dir=self._owner_cls._profile_dir(),
             headless=headless,
-            browser_args=["--disable-blink-features=AutomationControlled"],
+            browser_args=browser_args,
             lang="zh-CN",
         )
+
 
     @staticmethod
     async def _stop_browser(browser) -> None:
@@ -306,12 +325,23 @@ class NodriverBrowserWorker:
             browser = await self._launch_browser(headless=True)
         except Exception as error:
             self._fail_pending(error)
+            with self._lock:
+                self._thread = None
             return
 
         try:
             tab = browser.main_tab or await browser.get("about:blank")
             while True:
-                url, finish = await asyncio.to_thread(self._jobs.get)
+                try:
+                    url, finish = await asyncio.to_thread(self._jobs.get, timeout=BROWSER_IDLE_TIMEOUT)
+                except queue.Empty:
+                    with self._lock:
+                        if self._jobs.empty():
+                            self._thread = None
+                            break
+                        else:
+                            continue
+
                 relaunched_for_manual = False
                 try:
                     if tab is None:
@@ -343,7 +373,14 @@ class NodriverBrowserWorker:
                         await self._stop_browser(browser)
                         browser = await self._launch_browser(headless=True)
                         tab = browser.main_tab or await browser.get("about:blank")
+                    elif tab is not None:
+                        try:
+                            await tab.get("about:blank")
+                        except Exception:
+                            pass
         finally:
+            with self._lock:
+                self._thread = None
             await self._stop_browser(browser)
 
     def _run(self):

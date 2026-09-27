@@ -40,6 +40,17 @@ uv run main.py
 
 浏览器里打开后，粘贴小黑盒 App 的帖子分享链接即可解析。
 
+## 解析接口
+
+网站 footer 的「接口文档」链接可打开站内悬浮窗，查看 GET / POST 调用方式与返回格式。
+
+```bash
+curl "http://127.0.0.1:9003/api/parse?url=https%3A%2F%2Fapi.xiaoheihe.cn%2Fv3%2Fbbs%2Fapp%2Flink%2Ftree%3Flink_id%3D123456"
+curl -X POST "http://127.0.0.1:9003/api/parse" -H "Content-Type: application/json" -d '{"url":"https://api.xiaoheihe.cn/v3/bbs/app/link/tree?link_id=123456"}'
+```
+
+两种调用方式共用解析逻辑。成功时返回 `video_url`、`meta`（可能包含 `title`、`description`）和 `source`；触发验证码或冷却时返回 `captcha_required: true`、`message`、`url`，冷却时还包含 `cooldown` 秒数。无效链接返回 HTTP 400，未找到视频返回 404，解析异常返回 500。示例链接中的 `link_id` 需替换为真实帖子 ID。
+
 ## 当前解析流程
 
 后端采用“两段式”解析：

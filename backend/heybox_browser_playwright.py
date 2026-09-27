@@ -4,7 +4,7 @@ import threading
 
 from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
-from config import PLAYWRIGHT_HEADLESS
+from config import BROWSER_IDLE_TIMEOUT, PLAYWRIGHT_HEADLESS
 
 LOGGER = logging.getLogger("uvicorn.error")
 
@@ -25,9 +25,8 @@ class PlaywrightBrowserWorker:
             box["error"] = error
             done.set()
 
-        self._jobs.put((url, finish))
-
         with self._lock:
+            self._jobs.put((url, finish))
             if self._thread is None or not self._thread.is_alive():
                 self._thread = threading.Thread(target=self._run, daemon=True)
                 self._thread.start()
@@ -39,11 +38,24 @@ class PlaywrightBrowserWorker:
         return box.get("result")
 
     def _launch_context_once(self, playwright):
+        args = [
+            "--disable-blink-features=AutomationControlled",
+            "--disable-gpu",
+            "--disable-dev-shm-usage",
+            "--renderer-process-limit=1",
+            "--js-flags=--max-old-space-size=128",
+        ]
+        if PLAYWRIGHT_HEADLESS:
+            args.extend([
+                "--no-sandbox",
+                "--disable-extensions",
+                "--disable-background-networking",
+            ])
         return playwright.chromium.launch_persistent_context(
             self._owner_cls._profile_dir(),
             headless=PLAYWRIGHT_HEADLESS,
             ignore_https_errors=True,
-            args=["--disable-blink-features=AutomationControlled"],
+            args=args,
         )
 
     def _launch_context(self, playwright):
@@ -78,11 +90,22 @@ class PlaywrightBrowserWorker:
                 context = self._launch_context(p)
             except Exception as error:
                 self._fail_pending(error)
+                with self._lock:
+                    self._thread = None
                 return
             try:
                 page = context.pages[0] if context.pages else context.new_page()
                 while True:
-                    url, finish = self._jobs.get()
+                    try:
+                        url, finish = self._jobs.get(timeout=BROWSER_IDLE_TIMEOUT)
+                    except queue.Empty:
+                        with self._lock:
+                            if self._jobs.empty():
+                                self._thread = None
+                                break
+                            else:
+                                continue
+
                     if page.is_closed():
                         finish(error=PlaywrightError("browser window has been closed"))
                         break
@@ -94,7 +117,15 @@ class PlaywrightBrowserWorker:
                             break
                     except Exception as error:
                         finish(error=error)
+                    finally:
+                        try:
+                            if not page.is_closed():
+                                page.goto("about:blank")
+                        except Exception:
+                            pass
             finally:
+                with self._lock:
+                    self._thread = None
                 try:
                     context.close()
                 except PlaywrightError:
