@@ -14,6 +14,70 @@
 
 ## 快速开始
 
+### 用 AI 下载（推荐）
+
+把下面这句话直接发给 Agent（Codex、Claude Code、pi、豆包工作等都可以）：
+
+```text
+帮我安装这个 skill：
+https://github.com/PaidaxingTuT/heybox-video/blob/master/SKILL.md
+```
+
+Agent 会先读取 `SKILL.md`，按里面的安装说明用 git 克隆整个仓库（`backend/`、`TERMS.md` 等都要有，不能只保存 `SKILL.md`）、安装依赖并激活。
+
+接下来实际流程是这样：
+
+1. **先看条款**：Agent 安装好后，会先把 [TERMS.md](TERMS.md) 里的使用条款发给你。回复“已阅读并同意”。
+2. **再发链接**：把小黑盒帖子分享链接或视频直链发给它，同时可以告诉它保存到哪里，例如：
+
+   ```text
+   保存到 D:\Videos
+   <粘贴小黑盒帖子分享链接或视频直链>
+   ```
+
+   不指定目录也可以，默认保存到仓库根目录的 `downloads` 文件夹。
+
+3. **拿本地文件**：Agent 会调用 `backend/cli.py` 下载，完成后把保存路径发给你，例如：
+
+   ```text
+   已保存: D:\Videos\123456-帖子标题.mp4
+   ```
+
+也可以把安装、保存目录和链接一次发给 Agent（它仍会先让你确认条款，确认后再下载）：
+
+```text
+帮我安装这个 skill：
+https://github.com/PaidaxingTuT/heybox-video/blob/master/SKILL.md
+然后把这个视频保存到 D:\Videos：
+<粘贴小黑盒帖子分享链接或视频直链>
+```
+
+装好之后，以后只需要说：
+
+```text
+使用 heybox-video 技能，把这个视频保存到 D:\Videos：
+<粘贴小黑盒帖子分享链接或视频直链>
+```
+
+用 AI 下载不需要启动网页服务，也不用打开 `http://127.0.0.1:9003`。
+
+### 直接用 CLI
+
+先阅读 [TERMS.md](TERMS.md)，然后在项目根目录执行：
+
+```bash
+cd backend
+uv sync
+uv run cli.py "<小黑盒帖子分享链接或视频直链>" -o "D:\Videos"
+```
+
+- CLI 会自动识别链接：小黑盒帖子链接会先解析出视频直链再下载，常见视频直链（mp4 / mov / m3u8 / webm / mkv / flv）直接下载。
+- 不传 `-o` 时保存到仓库根目录的 `downloads/`。
+- 成功后会打印 `已保存: <绝对路径>`，帖子链接还会带标题和简介。
+- 解析帖子时如果弹出浏览器验证码，在弹出的窗口里完成验证即可，不要关闭命令。
+
+### 启动网页版
+
 最省事的方式是在项目根目录直接运行：
 
 ```bat
@@ -39,61 +103,6 @@ uv run main.py
 服务默认运行在 `http://127.0.0.1:9003`。
 
 浏览器里打开后，粘贴小黑盒 App 的帖子分享链接即可解析。
-
-## 配合 AI Agent 使用（通用 SKILL + CLI）
-
-仓库根目录提供了通用技能说明 [SKILL.md](SKILL.md) 和使用条款 [TERMS.md](TERMS.md)，适用于 Codex、Claude Code、pi、豆包工作等支持 `SKILL.md` 的 Agent 工具。AI 安装并激活技能后，会先展示使用条款，用户确认后再接收小黑盒帖子分享链接或视频直链，通过 `backend/cli.py` 下载到本地。
-
-Web 页面和 `/api/parse` 接口保持原有功能不变；AI 下载链路不需要启动 `start.bat`、`main.py` 或 `http://127.0.0.1:9003`。
-
-### 推荐使用流程
-
-1. 发送安装指令（见下方），让 Agent 自己把仓库装进 skills 目录。
-2. 安装后 Agent 会先展示使用条款，回复“已阅读并同意”。
-3. 发送小黑盒帖子分享链接或视频直链，Agent 会调用 CLI 保存到本地并返回路径。
-
-支持自动加载 SKILL.md 的工具可以把仓库放到自己的 skills 目录（例如 `~/.claude/skills/heybox-video` 或 `~/.agents/skills/heybox-video`）；不能执行 git 的工具可以直接上传/解压本仓库，保证 `SKILL.md` 在目录根层即可。只要运行环境能执行 Python，安装后就能通过 CLI 下载。
-
-### 给 AI 怎么说
-
-让 Agent 直接安装并激活技能：
-
-```text
-帮我安装这个通用 skill：https://github.com/PaidaxingTuT/heybox-video.git
-把它克隆到你的 skills 目录（目录名 heybox-video），阅读 SKILL.md 并准备好依赖。
-安装完成后按 SKILL.md 的激活流程执行。
-```
-
-如果 Agent 不能执行 git（例如手机上支持上传技能包的豆包工作等工具）：
-
-```text
-帮我安装并激活这个技能包（见附件），按里面的 SKILL.md 执行，先把使用条款给我看。
-```
-
-已安装好之后，日常使用只需要：
-
-```text
-使用 heybox-video 技能，下载这个视频到本地：
-<粘贴小黑盒帖子分享链接或视频直链>
-```
-
-想指定保存目录，在末尾加一句：
-
-```text
-保存到 D:\Videos
-```
-
-### 手动使用 CLI
-
-手动使用前请先阅读 [TERMS.md](TERMS.md)。
-
-```bash
-cd backend
-uv sync
-uv run cli.py "<小黑盒帖子分享链接或视频直链>" -o "<保存目录>"
-```
-
-CLI 会自动识别小黑盒帖子链接（解析后下载）和常见视频直链（直接下载）。省略 `-o` 时视频默认保存到仓库根目录的 `downloads/`；成功后会输出保存文件的绝对路径（帖子链接还会输出标题和简介）。解析时如果触发验证码，AI 会提示你在弹出的浏览器窗口里完成验证（保持它的命令运行即可）。
 
 ## 解析接口
 

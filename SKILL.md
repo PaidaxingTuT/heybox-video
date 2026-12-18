@@ -1,11 +1,66 @@
 ---
 name: heybox-video
-description: 通用视频下载技能：激活后先引导用户阅读使用条款，再解析小黑盒（Heybox / xiaoheihe.cn）帖子分享链接或下载视频直链并保存到本地。适用于用户发送小黑盒帖子链接、视频直链，或要求安装/使用 heybox-video 技能时。
+description: 通用视频下载 skill：阅读并确认使用条款后，解析小黑盒（Heybox / xiaoheihe.cn）帖子分享链接或下载视频直链并保存到本地。适用于用户发送小黑盒帖子链接、视频直链，或要求安装/使用 heybox-video 时。
 ---
 
 # Heybox Video（小黑盒视频下载）
 
-本技能是通用 SKILL，适用于 Codex、Claude Code、pi、豆包工作等支持 `SKILL.md` 的 Agent 工具。通过 `backend/cli.py` 直接解析或下载视频并保存到本地，**不需要启动 FastAPI / 前端网页服务**。
+## 这是什么
+
+这是一个通用 Agent Skill，适用于 Codex、Claude Code、pi、豆包工作等支持 `SKILL.md` 的 Agent 工具。
+
+它能做这些事：
+
+- 接收小黑盒帖子分享链接，解析并提取视频直链，再保存到本地；
+- 接收常见视频直链（`.mp4` / `.mov` / `.m3u8` / `.webm` / `.mkv` / `.flv`），直接下载到本地；
+- 解析帖子时优先轻量 HTTP，必要时回退到浏览器处理验证码或风控；
+- 解析和下载都通过 `backend/cli.py` 在本地完成，**不需要启动 Web 服务或打开前端页面**。
+
+仓库原有功能完整保留：网页版（`start.bat` / `backend/main.py`）和 HTTP 接口（`/api/parse`）仍然可用，本 skill 只负责 AI / CLI 下载链路。
+
+## 仓库内容
+
+这是一个完整仓库，**不能只下载或安装 `SKILL.md` 一个文件**：
+
+| 路径 | 作用 |
+| --- | --- |
+| `SKILL.md` | 本技能说明（这是什么、安装、条款、使用流程） |
+| `TERMS.md` | 使用条款与免责声明，激活时必须先给用户看 |
+| `backend/cli.py` | 技能实际调用的下载 CLI |
+| `backend/` | 解析器、依赖配置（`pyproject.toml`、`requirements.txt`、`uv.lock`）和原有服务代码 |
+| `frontend/`、`start.bat` | 原有网页版，仅供网页使用，AI 下载不需要 |
+
+## 安装（只拿到本 SKILL.md 时先做这一步）
+
+如果本文件已经在 Agent 的 skills 目录且仓库文件完整，可跳过本节直接进入“激活流程”。否则：
+
+1. **克隆整个仓库**到 Agent 的 skills 目录，目录名用 `heybox-video`，不要只下载 `SKILL.md`：
+
+   ```bash
+   git clone https://github.com/PaidaxingTuT/heybox-video.git "<你的 skills 目录>/heybox-video"
+   ```
+
+   常见 skills 目录示例：Claude Code 为 `~/.claude/skills/heybox-video`，pi / 通用 Agent 为 `~/.agents/skills/heybox-video`；其他工具按它自己的 skills 目录放置，保证目录里直接能看到 `SKILL.md`、`TERMS.md` 和 `backend/`。如果目录已存在，用 `git -C "<技能目录>" pull` 更新，或删除后重新克隆。
+
+2. **确认文件完整**：`<技能目录>` 下必须同时存在 `SKILL.md`、`TERMS.md`、`backend/cli.py`。缺少 `backend/` 等文件说明只下载了说明文档，需要重新克隆整个仓库。
+
+3. **安装依赖**（只需一次）：
+
+   ```bash
+   cd "<技能目录>/backend"
+   uv sync
+   ```
+
+   如果没有 `uv`，使用 Python 3.12+ 创建虚拟环境并安装 `backend/requirements.txt`：
+
+   ```bash
+   cd "<技能目录>/backend"
+   python -m venv .venv
+   # Windows: .venv\Scripts\python.exe -m pip install -r requirements.txt
+   # macOS/Linux: .venv/bin/python -m pip install -r requirements.txt
+   ```
+
+   给 agent 的指令：优先使用 `uv`，只有 `uv` 不存在时才回退到 venv / pip。**不要启动 `main.py`、uvicorn 或前端服务。**
 
 ## 激活流程（必须遵守）
 
@@ -33,49 +88,27 @@ description: 通用视频下载技能：激活后先引导用户阅读使用条�
 
 ## 执行下载
 
-以下命令中的 `<REPO>` 指本 `SKILL.md` 所在仓库的根目录（`backend/cli.py` 的上一级目录）。
+以下命令中的 `<REPO>` 指本 `SKILL.md` 所在技能目录（`backend/cli.py` 的上一级目录）。
 
-1. **首次运行先准备依赖**（只需一次）：
+```bash
+cd "<REPO>/backend"
+uv run cli.py "<小黑盒帖子分享链接或视频直链>" -o "<保存目录>"
+```
 
-   ```bash
-   cd "<REPO>/backend"
-   uv sync
-   ```
+- CLI 会自动识别链接类型：小黑盒帖子链接走解析器，常见视频直链直接下载。
+- `-o` / `--output` 是保存目录；省略时默认保存到 `<REPO>/downloads/`。
+- 用户指定了保存位置时务必传入 `-o`（推荐绝对路径）。目录不存在会自动创建。
+- 如果使用回退的 venv，把 `uv run cli.py` 换成 `.venv\Scripts\python.exe cli.py`（Windows）或 `.venv/bin/python cli.py`（macOS/Linux）。
 
-   如果没有 `uv`，使用 Python 3.12+ 创建虚拟环境并安装 `backend/requirements.txt`：
+成功时 stdout 包含：
 
-   ```bash
-   cd "<REPO>/backend"
-   python -m venv .venv
-   # Windows: .venv\Scripts\python.exe -m pip install -r requirements.txt
-   # macOS/Linux: .venv/bin/python -m pip install -r requirements.txt
-   ```
+```text
+已保存: <视频文件的绝对路径>
+标题: <帖子标题，可能没有>
+简介: <帖子简介，可能没有>
+```
 
-   给 agent 的指令：优先使用 `uv`，只有 `uv` 不存在时才回退到 venv / pip。**不要启动 `main.py`、uvicorn 或前端服务。**
-
-2. **用 CLI 解析或下载**：
-
-   ```bash
-   cd "<REPO>/backend"
-   uv run cli.py "<小黑盒帖子分享链接或视频直链>" -o "<保存目录>"
-   ```
-
-   - CLI 会自动识别链接类型：小黑盒帖子链接走解析器，常见视频直链直接下载。
-   - `-o` / `--output` 是保存目录；省略时默认保存到 `<REPO>/downloads/`。
-   - 用户指定了保存位置时务必传入 `-o`（推荐绝对路径）。目录不存在会自动创建。
-   - 如果使用回退的 venv，把 `uv run cli.py` 换成 `.venv\Scripts\python.exe cli.py`（Windows）或 `.venv/bin/python cli.py`（macOS/Linux）。
-
-3. **读取输出并交付**：
-
-   成功时 stdout 包含：
-
-   ```text
-   已保存: <视频文件的绝对路径>
-   标题: <帖子标题，可能没有>
-   简介: <帖子简介，可能没有>
-   ```
-
-   把保存路径告诉用户；必要时确认文件存在且大小大于 0。
+把保存路径告诉用户；必要时确认文件存在且大小大于 0。
 
 ## 重要注意事项
 
