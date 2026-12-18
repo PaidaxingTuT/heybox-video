@@ -6,7 +6,7 @@
 
 ### AI Skill
 
-把下面这句话发给 Codex、Claude Code、豆包工作等AI助手。
+把下面这句话发给 Codex、WorkBuddy、豆包工作等AI助手。
 
 ```text
 帮我安装这个 Skill https://github.com/PaidaxingTuT/heybox-video
