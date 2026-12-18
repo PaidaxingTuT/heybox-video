@@ -40,6 +40,61 @@ uv run main.py
 
 浏览器里打开后，粘贴小黑盒 App 的帖子分享链接即可解析。
 
+## 配合 AI Agent 使用（通用 SKILL + CLI）
+
+仓库根目录提供了通用技能说明 [SKILL.md](SKILL.md) 和使用条款 [TERMS.md](TERMS.md)，适用于 Codex、Claude Code、pi、豆包工作等支持 `SKILL.md` 的 Agent 工具。AI 安装并激活技能后，会先展示使用条款，用户确认后再接收小黑盒帖子分享链接或视频直链，通过 `backend/cli.py` 下载到本地。
+
+Web 页面和 `/api/parse` 接口保持原有功能不变；AI 下载链路不需要启动 `start.bat`、`main.py` 或 `http://127.0.0.1:9003`。
+
+### 推荐使用流程
+
+1. 发送安装指令（见下方），让 Agent 自己把仓库装进 skills 目录。
+2. 安装后 Agent 会先展示使用条款，回复“已阅读并同意”。
+3. 发送小黑盒帖子分享链接或视频直链，Agent 会调用 CLI 保存到本地并返回路径。
+
+支持自动加载 SKILL.md 的工具可以把仓库放到自己的 skills 目录（例如 `~/.claude/skills/heybox-video` 或 `~/.agents/skills/heybox-video`）；不能执行 git 的工具可以直接上传/解压本仓库，保证 `SKILL.md` 在目录根层即可。只要运行环境能执行 Python，安装后就能通过 CLI 下载。
+
+### 给 AI 怎么说
+
+让 Agent 直接安装并激活技能：
+
+```text
+帮我安装这个通用 skill：https://github.com/PaidaxingTuT/heybox-video.git
+把它克隆到你的 skills 目录（目录名 heybox-video），阅读 SKILL.md 并准备好依赖。
+安装完成后按 SKILL.md 的激活流程执行。
+```
+
+如果 Agent 不能执行 git（例如手机上支持上传技能包的豆包工作等工具）：
+
+```text
+帮我安装并激活这个技能包（见附件），按里面的 SKILL.md 执行，先把使用条款给我看。
+```
+
+已安装好之后，日常使用只需要：
+
+```text
+使用 heybox-video 技能，下载这个视频到本地：
+<粘贴小黑盒帖子分享链接或视频直链>
+```
+
+想指定保存目录，在末尾加一句：
+
+```text
+保存到 D:\Videos
+```
+
+### 手动使用 CLI
+
+手动使用前请先阅读 [TERMS.md](TERMS.md)。
+
+```bash
+cd backend
+uv sync
+uv run cli.py "<小黑盒帖子分享链接或视频直链>" -o "<保存目录>"
+```
+
+CLI 会自动识别小黑盒帖子链接（解析后下载）和常见视频直链（直接下载）。省略 `-o` 时视频默认保存到仓库根目录的 `downloads/`；成功后会输出保存文件的绝对路径（帖子链接还会输出标题和简介）。解析时如果触发验证码，AI 会提示你在弹出的浏览器窗口里完成验证（保持它的命令运行即可）。
+
 ## 解析接口
 
 网站 footer 的「接口文档」链接可打开站内悬浮窗，查看 GET / POST 调用方式与返回格式。
@@ -139,6 +194,7 @@ heybox-video/
 │   ├── heybox_fast.py
 │   ├── heybox_browser_nodriver.py
 │   ├── heybox_browser_playwright.py
+│   ├── cli.py
 │   ├── routes/
 │   │   └── parse.py
 │   ├── pyproject.toml
@@ -148,12 +204,14 @@ heybox-video/
 │   ├── style.css
 │   └── script.js
 ├── start.bat
+├── SKILL.md
+├── TERMS.md
 └── README.md
 ```
 
 ## 说明
 
-- 仅支持 `xiaoheihe.cn` 相关帖子分享链接。
+- 帖子解析仅支持 `xiaoheihe.cn` 相关帖子分享链接；AI 技能和 CLI 额外支持常见视频直链下载。
 - 服务启动时只检查依赖可用性，不会主动拉起浏览器。
 - 浏览器仅作为回退链路使用，不是所有请求都会经过浏览器。
 - 视频资源版权归小黑盒及原作者所有，请勿用于商业用途。

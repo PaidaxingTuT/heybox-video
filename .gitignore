@@ -21,4 +21,7 @@ Thumbs.db
 # Environment
 .env
 .env.local
+
+# CLI downloads
+downloads/
 .gstack/
