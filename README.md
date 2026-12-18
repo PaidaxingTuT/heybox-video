@@ -1,6 +1,6 @@
 # Heybox Video
 
-把小黑盒帖子分享链接发给 AI 下载视频，或在网页里先预览再下载。
+解析小黑盒帖子中的视频，支持在线预览、下载和复制视频直链。
 
 ## 快速开始
 
@@ -9,7 +9,7 @@
 复制这句话发给 AI 即可安装。
 
 ```text
-帮我安装这个 Skill https://github.com/PaidaxingTuT/heybox-video/blob/master/SKILL.md
+帮我安装这个 Skill https://github.com/PaidaxingTuT/heybox-video
 ```
 
 阅读 AI 发来的[使用条款](TERMS.md)，同意后回复「已阅读并同意」。接着发小黑盒帖子链接或视频直链，下载完成后 AI 会告诉你文件保存在哪里。
@@ -42,4 +42,4 @@ uv run cli.py "你的链接"
 
 启动网页版后，点击页面底部的「接口文档」查看 `GET /api/parse` 和 `POST /api/parse` 的调用示例。端口和浏览器设置见 [backend/config.py](backend/config.py)。
 
-仅下载你有权保存的内容，请勿用于商业用途。代码采用 MIT 许可证。
+仅下载你有权保存的内容，请勿用于商业用途。代码采用 [MIT 许可证](LICENSE)。
