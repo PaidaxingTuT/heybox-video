@@ -7,7 +7,7 @@ description: 通用视频下载 skill：阅读并确认使用条款后，解析�
 
 ## 这是什么
 
-这是一个通用 Agent Skill，适用于 Codex、Claude Code、pi、豆包工作等支持 `SKILL.md` 的 Agent 工具。
+这是一个通用 Agent Skill，适用于 Codex、WorkBuddy、豆包工作等支持 `SKILL.md` 的 Agent 工具。
 
 它能做这些事：
 
